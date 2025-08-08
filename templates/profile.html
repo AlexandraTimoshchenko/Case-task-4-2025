@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Мой профиль{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Мои аренды и покупки</h2>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>Книга</th>
+            <th>Автор</th>
+            <th>Тип</th>
+            <th>Дата начала</th>
+            <th>Дата окончания</th>
+            <th>Статус</th>
+            <th>Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for rental in rentals %}
+        <tr>
+            <td>{{ rental.book.title }}</td>
+            <td>{{ rental.book.author }}</td>
+            <td>
+                {% if rental.rental_type == 'purchase' %}
+                Покупка
+                {% else %}
+                Аренда ({{ '2 недели' if rental.rental_type == '2_weeks' else '1 месяц' if rental.rental_type == '1_month' else '3 месяца' }})
+                {% endif %}
+            </td>
+            <td>{{ rental.start_date.strftime('%d.%m.%Y') }}</td>
+            <td>
+                {% if rental.rental_type != 'purchase' %}
+                {{ rental.end_date.strftime('%d.%m.%Y') }}
+                {% else %}
+                -
+                {% endif %}
+            </td>
+            <td>
+                {% if rental.rental_type == 'purchase' %}
+                <span class="badge bg-success">Куплено</span>
+                {% elif rental.is_returned %}
+                <span class="badge bg-secondary">Возвращено</span>
+                {% elif datetime.utcnow() > rental.end_date %}
+                <span class="badge bg-danger">Просрочено</span>
+                {% else %}
+                <span class="badge bg-primary">Активно</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if not rental.is_returned and rental.rental_type != 'purchase' %}
+                <form method="POST" action="{{ url_for('return_book', rental_id=rental.id) }}" style="display: inline;">
+                    <button type="submit" class="btn btn-sm btn-warning">Вернуть</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="7" class="text-center">У вас пока нет аренд или покупок</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
